@@ -36,7 +36,8 @@ test("concurrent storage mutations preserve account data, usage, and exclusive r
         const version = (value: string | undefined) =>
           value === undefined ? "" : createHash("sha1").update(value).digest("hex");
         t.mock.method(globalThis, "fetch", async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
-          assert.ok(String(input).startsWith("https://mock-redis.invalid"));
+          const url = new URL(input instanceof Request ? input.url : String(input));
+          assert.equal(url.origin, "https://mock-redis.invalid");
           const payload = JSON.parse(String(init?.body));
           const run = (command: string[]) => {
             const [operation, key, ...args] = command as [string, string, ...string[]];
@@ -78,6 +79,14 @@ test("concurrent storage mutations preserve account data, usage, and exclusive r
           const respond = (command: string[]) => ({ result: encode(run(command).result) });
           return Response.json(Array.isArray(payload[0]) ? payload.map(respond) : respond(payload));
         });
+        for (const url of [
+          "https://mock-redis.invalid.attacker.example",
+          "https://mock-redis.invalid@attacker.example",
+          "https://mock-redis.invalid:8443",
+          "http://mock-redis.invalid",
+        ]) {
+          await assert.rejects(fetch(url), { code: "ERR_ASSERTION" });
+        }
       }
       try {
         const owners = await Promise.all(Array.from({ length: 6 }, (_, index) => createAccount(`Owner ${index}`)));
