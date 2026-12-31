@@ -10,7 +10,7 @@ test("root is a public landing page and dashboard remains isolated", async () =>
   const dashboard = await readFile(new URL("public/dashboard.html", root), "utf8");
 
   assert.match(landing, /One API for every/);
-  assert.match(landing, /26[\s\S]*providers/);
+  assert.match(landing, /27[\s\S]*providers/);
   assert.match(landing, /href="\/dashboard"/);
   assert.match(landing, /href="\/docs"/);
   assert.match(landing, /id="features"/);
@@ -66,7 +66,7 @@ test("landing page motion is interactive, local, and accessibility-aware", async
   assert.match(landing, /data-route-demo/);
   assert.match(landing, /data-route-replay/);
   assert.match(landing, /data-route-announcer/);
-  assert.match(landing, /data-counter-value="26"/);
+  assert.match(landing, /data-counter-value="27"/);
   assert.match(landing, /data-interactive-card/);
   assert.match(landing, /data-reveal/);
 

@@ -92,6 +92,12 @@ The server will start at `http://localhost:8787`
 4. Click "Save"
 5. Repeat for any additional providers you want to use
 
+### FreeAI
+
+Create a [FreeAI API token](https://www.freeai.com/settings/api) and save it on the **FreeAI** card to include it in routing and failover. The default is `auto/chat:free`. You can also select `auto/coding:free` or `auto/reasoning:free` from the model list. Keep the full ID, including `:free`.
+
+The [Auto routes](https://www.freeai.com/docs) have no token charges. Availability varies, and each request can reach a different model. Some upstream providers may train on inputs. Read the [privacy policy](https://www.freeai.com/privacy) before adding the key to a router that handles sensitive data.
+
 ## Step 7: Optionally Connect a Private Local LLM
 
 If Ollama is running on this computer or another computer you control:

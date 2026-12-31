@@ -189,5 +189,12 @@ export const PROVIDER_CATALOG: Record<string, ProviderMetadata> = {
     freeTier: "Provider credits or paid usage",
     category: "Inference platform",
   },
+  freeai: {
+    name: "FreeAI",
+    website: "https://www.freeai.com/settings/api",
+    description: "Auto routes can switch models between requests. Some providers may train on inputs.",
+    freeTier: "Free Auto routes. Availability varies. Avoid sensitive prompts.",
+    category: "Inference platform",
+  },
 
 };

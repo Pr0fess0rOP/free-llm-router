@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { loadProviders } from "../src/config.js";
+import { discoverProviderModels } from "../src/provider-model-discovery.js";
+import { ProviderRouter } from "../src/router.js";
 import { PROVIDER_CATALOG } from "../src/provider-catalog.js";
 
 const root = new URL("../", import.meta.url);
@@ -53,7 +57,7 @@ test("Z.ai uses the global API rather than the BigModel China endpoint", async (
 });
 
 
-test("expanded provider catalog includes the 13 requested providers and official endpoints", async () => {
+test("expanded provider catalog includes the configured providers and official endpoints", async () => {
   const providerFile = JSON.parse(
     await readFile(new URL("providers.json", root), "utf8"),
   ) as { providers: Array<{ id: string; baseUrl: string; apiKeyEnv?: string; model: string }> };
@@ -71,9 +75,10 @@ test("expanded provider catalog includes the 13 requested providers and official
     deepseek: "https://api.deepseek.com",
     perplexity: "https://api.perplexity.ai",
     friendli: "https://api.friendli.ai/serverless/v1",
+    freeai: "https://www.freeai.com/api/v1",
   };
 
-  assert.equal(providerFile.providers.length, 26);
+  assert.equal(providerFile.providers.length, 27);
   for (const [id, baseUrl] of Object.entries(expected)) {
     const provider = providerFile.providers.find((candidate) => candidate.id === id);
     assert.ok(provider, `${id} should exist`);
@@ -89,7 +94,7 @@ test("expanded providers have catalog metadata and local logo assets", async () 
   ) as { providers: Array<{ id: string; model: string }> };
   const ids = [
     "together", "fireworks", "deepinfra", "gemini", "xai", "novita",
-    "baseten", "cohere", "anthropic", "openai", "deepseek", "perplexity", "friendli",
+    "baseten", "cohere", "anthropic", "openai", "deepseek", "perplexity", "friendli", "freeai",
   ];
   for (const id of ids) {
     const provider = providerFile.providers.find((candidate) => candidate.id === id);
@@ -97,5 +102,47 @@ test("expanded providers have catalog metadata and local logo assets", async () 
     assert.ok(provider?.model, `${id} should include an initial model catalog entry`);
     const asset = await readFile(new URL(`public/assets/providers/${id}.svg`, root), "utf8");
     assert.match(asset, /<svg/);
+  }
+});
+
+test("FreeAI uses the account's own key and preserves Auto route IDs", async () => {
+  const config = fileURLToPath(new URL("providers.json", root));
+  const prior = process.env.FREEAI_API_KEY;
+  process.env.FREEAI_API_KEY = "deployment-key";
+  try {
+    const unrelated = await loadProviders(config, { openai: "other-key", freeai: " " });
+    assert.deepEqual(unrelated.map((provider) => provider.id), ["openai"]);
+
+    const keys = { freeai: "account-key" };
+    const [provider] = await loadProviders(config, keys);
+    assert.ok(provider);
+    assert.equal(provider.id, "freeai");
+    assert.equal(provider.apiKeyEnv, "FREEAI_API_KEY");
+    assert.equal(provider.model, "auto/chat:free");
+    const [example] = await loadProviders(fileURLToPath(new URL("providers.example.json", root)), keys);
+    assert.equal(example?.baseUrl, provider.baseUrl);
+    assert.equal(example?.model, provider.model);
+
+    const models = await discoverProviderModels(provider, provider.apiKeyValue, async (url, init) => {
+      assert.equal(String(url), "https://www.freeai.com/api/v1/models");
+      assert.equal(new Headers(init?.headers).get("authorization"), "Bearer account-key");
+      return Response.json({ data: [{ id: "auto/coding:free", context_length: 128000 }] });
+    });
+    assert.deepEqual(models, [{ id: "auto/coding:free", contextLength: 128000 }]);
+
+    const active = await loadProviders(config, keys, { freeai: "auto/coding:free" });
+    const router = new ProviderRouter(active, async (url, init) => {
+      assert.equal(String(url), "https://www.freeai.com/api/v1/chat/completions");
+      assert.equal(init?.method, "POST");
+      assert.equal(init?.redirect, "error");
+      assert.equal(new Headers(init?.headers).get("authorization"), "Bearer account-key");
+      assert.equal(JSON.parse(String(init?.body)).model, "auto/coding:free");
+      return Response.json({ choices: [{ message: { role: "assistant", content: "OK" } }] });
+    });
+    const result = await router.chatCompletion({ messages: [{ role: "user", content: "Test" }] });
+    assert.equal(result.providerId, "freeai");
+  } finally {
+    if (prior === undefined) delete process.env.FREEAI_API_KEY;
+    else process.env.FREEAI_API_KEY = prior;
   }
 });
