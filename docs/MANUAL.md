@@ -61,7 +61,7 @@ Typical flow:
 1. User signs in through Clerk.
 2. User creates a router/project.
 3. Server generates a private router key beginning with `flm_`.
-4. User adds provider API keys from the built-in 26-provider catalog, including Groq, OpenRouter, Together AI, Fireworks AI, Gemini, Anthropic, OpenAI, DeepSeek, and more.
+4. User adds provider API keys from the built-in 27-provider catalog, including Groq, OpenRouter, Together AI, Fireworks AI, Gemini, Anthropic, OpenAI, DeepSeek, and more.
 5. Optionally, the user pairs one or more private Ollama computers and enables selected installed models.
 6. User calls `/v1/chat/completions`, `/v1/responses`, or `/v1/messages` with the router key.
 7. Router forwards the request to an eligible cloud provider or account-owned Local LLM candidate according to the saved policy.
@@ -904,11 +904,12 @@ Current provider IDs in this adaptation include:
 | `deepseek` | DeepSeek | `DEEPSEEK_API_KEY` | `deepseek-v4-flash` |
 | `perplexity` | Perplexity | `PERPLEXITY_API_KEY` | `sonar-pro` |
 | `friendli` | FriendliAI | `FRIENDLI_API_KEY` | `zai-org/GLM-5.2` |
+| `freeai` | FreeAI | `FREEAI_API_KEY` | `auto/chat:free` |
 
 
 ### Expanded Provider Catalog
 
-The built-in provider list now includes 26 canonical provider identities. The 13 newly added providers use their official OpenAI-compatible endpoints:
+The built-in catalog has 27 providers. The following providers use OpenAI-compatible endpoints.
 
 | Provider | Base URL |
 |---|---|
@@ -925,6 +926,7 @@ The built-in provider list now includes 26 canonical provider identities. The 13
 | DeepSeek | `https://api.deepseek.com` |
 | Perplexity | `https://api.perplexity.ai` |
 | FriendliAI | `https://api.friendli.ai/serverless/v1` |
+| FreeAI | `https://www.freeai.com/api/v1` |
 
 The model shown in `providers.json` is only the initial catalog entry. Users can add provider-specific model IDs, test them, and select exactly one active model without changing source code. Provider-level capability defaults remain conservative, while model probes and manual overrides refine the active model's capabilities.
 

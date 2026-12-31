@@ -209,6 +209,15 @@
       "model": "zai-org/GLM-5.2",
       "priority": 260,
       "cooldownMs": 30000
+    },
+    {
+      "id": "freeai",
+      "baseUrl": "https://www.freeai.com/api/v1",
+      "apiKeyEnv": "FREEAI_API_KEY",
+      "model": "auto/chat:free",
+      "priority": 270,
+      "cooldownMs": 30000,
+      "redirect": "error"
     }
   ]
 }
